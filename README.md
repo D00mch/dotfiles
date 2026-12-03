@@ -7,6 +7,7 @@
 - Karabiner (key remap)
 - Aerospace (vm)
 - Neru (keyboard-driven mouse control)
+- MacShot (screenshots and recordings)
 - Alfred (shared preferences and workflows)
 - Happ (`.ru` split routing)
 - Neovide as the default app for text and source files
@@ -19,6 +20,15 @@ cd dotfiles
 ```
 
 The script uses its own directory as the repository path and creates config symlinks in your home directory. Run it as your normal user; open a new terminal when setup finishes.
+
+### MacShot and keyboard shortcuts
+
+`first_init.sh` installs MacShot, restores its [portable settings](.config/macshot/settings.plist), and seeds the active Karabiner rules on a fresh setup. Grant the macOS permissions requested by MacShot, Karabiner and Neru.
+
+- Hold `;` and press `c` to copy a screenshot of an area, or `v` to start or stop recording an area.
+- Hold `;` and press `s` to toggle AeroSpace resize mode. Hold both Command keys and press `s` for Neru scroll.
+
+To reapply the MacShot preset, run `python3 scripts/setup-macshot.py` from this checkout. Reopen MacShot if the script reports that a running copy needs to reload its settings.
 
 ### Neovim setup
 

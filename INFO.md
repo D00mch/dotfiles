@@ -20,6 +20,7 @@ If you are not sure about something, leave a note for other developers to review
 - `scripts/setup-neovide.sh` (called by `init.sh`) seeds the local Neovide config from the repository template and links the config directory to local state. It preserves existing state, restores a missing config file, and migrates the old repository symlink. `XDG_CONFIG_HOME` and `XDG_STATE_HOME` override the respective roots; `NEOVIDE_CONFIG` still overrides the config file. `deinit.sh` removes the symlink and keeps the saved preferences.
 - In Neovim and Neovide, `Space vc` or `:Theme` saves the selected theme and background separately for system light/dark mode under Neovim's state directory (`theme-light` / `theme-dark`). Choices survive restarts and other windows pick them up on focus. Automatic mode switching remains enabled; missing themes fall back to the Suannhai defaults.
 - `first_init.sh` installs Node, Python, and Homebrew's Tree-sitter CLI, then runs `scripts/setup-nvim.lua` to restore pinned plugins, parsers, and Mason tools. The editor setup can be rerun independently after linking the checkout with `init.sh`.
+- `first_init.sh` seeds a missing Karabiner config from the tracked JSON, with local device entries and telemetry hooks omitted. It opens Karabiner and Neru and installs MacShot. `scripts/setup-macshot.py` merges the preset into MacShot's preferences and opens the app. The preset assigns F18 to Quick Capture and F19 to Record Area for `;c` and `;v`.
 - `deinit.sh` removes links only when their targets match this checkout or Neovide's local state directory (including the legacy Neovide link to this checkout). It preserves other links, regular files, copied config directories, and saved preferences.
 - Treat generated or stateful directories carefully, especially `.config/nvim/data/` and `.config/karabiner/automatic_backups/`.
 - Alfred's shared preferences live in `alfred/Alfred.alfredpreferences`. Connect them through Alfred's Advanced preferences by selecting `alfred/`; `init.sh` does not switch Alfred's active bundle. Machine preferences, personal workflow configuration and Python cache are ignored. Licenses and history databases are not exported. The `minivnc` workflow resolves its address from the local `mini` SSH alias.
@@ -46,6 +47,7 @@ If you are not sure about something, leave a note for other developers to review
 │   ├── clj-kondo/                        # clj-kondo linter config
 │   ├── karabiner/                        # Karabiner assets, docs, backups, and JSON config
 │   ├── karabiner.edn                     # Goku source config for Karabiner generation
+│   ├── macshot/                           # Portable screenshot and recording preferences
 │   ├── neru/                             # Neru keyboard-driven mouse control config
 │   ├── neovide/                          # Initial Neovide config template; active settings live in local state
 │   ├── nvim/                             # Neovim config in Lua/Fennel, snippets, ftplugins, lockfile
@@ -53,6 +55,7 @@ If you are not sure about something, leave a note for other developers to review
 ├── scripts/
 │   ├── setup-nvim.lua                    # Restore Neovim plugins, parsers, and language/debug tools
 │   ├── setup-neovide.sh                  # Seed local font settings and link Neovide's config directory
+│   ├── setup-macshot.py                   # Merge MacShot preferences and start the app
 │   ├── neovide-ssh.sh                     # Local Neovide connected to remote Neovim over SSH
 │   ├── darkmode/                         # Small Go utility for toggling macOS/Chrome dark mode
 │   ├── darkmode.sh                       # Shell wrapper for dark mode flow

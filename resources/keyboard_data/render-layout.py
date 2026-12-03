@@ -75,7 +75,7 @@ for row_number, row in enumerate(json.loads((HERE / "keyboard-layout.json").read
 
 text(48, 854, "L Cmd + N → b / и (Shift: B / И).  L Cmd + J → ; / ж (Shift: : / Ж).  Semicolon is hold-only; tapping it types nothing.", 21, BLUE)
 text(48, 884, "Hold ; + H J K L to focus; add Shift to move.  ; + A floats, centers and enters window mode.", 21, GREEN)
-text(48, 914, "Clip shot = selection to clipboard.  Capture UI = screenshot controls.  Tab shortcuts exclude Neovide.  ⌃ = Ctrl  ·  ⌥ = Opt  ·  ⇧ = Shift", 19, MUTED)
+text(48, 914, "Clip shot copies to the clipboard.  Record area starts or stops recording in MacShot.  Tab shortcuts exclude Neovide.  ⌃ = Ctrl  ·  ⌥ = Opt  ·  ⇧ = Shift", 19, MUTED)
 
 panels = [
     (48, "Both Cmd keys + …", BLUE, [
@@ -88,7 +88,7 @@ panels = [
         ("N  Neovide         M  WezTerm", INK),
         ("L Cmd + G opens a new Neovide window.", MUTED),
     ]),
-    (680, "Resize mode · enter with ; + S", GREEN, [
+    (680, "Resize mode · toggle with ; + S", GREEN, [
         ("RELEASE THE CHORD, THEN PRESS", None),
         ("H / L  width − / +     J / K  height + / −", INK),
         ("Q W E R T Y U I O  →  workspaces 1–9", INK),

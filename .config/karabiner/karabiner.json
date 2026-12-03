@@ -304,12 +304,12 @@
                                     {
                                         "send_user_command": {
                                             "endpoint": "/Users/dumch/.local/share/karabiner-stats/events.sock",
-                                            "payload": { "dotfiles_karabiner_stats": "48135a0698481e9a6c32" }
+                                            "payload": { "dotfiles_karabiner_stats": "cf5777ea10334d22a30d" }
                                         }
                                     },
                                     {
-                                        "key_code": "5",
-                                        "modifiers": ["left_command", "left_shift"]
+                                        "key_code": "f19",
+                                        "repeat": false
                                     }
                                 ],
                                 "type": "basic"
@@ -327,12 +327,35 @@
                                     {
                                         "send_user_command": {
                                             "endpoint": "/Users/dumch/.local/share/karabiner-stats/events.sock",
-                                            "payload": { "dotfiles_karabiner_stats": "73600a8deb07696dee25" }
+                                            "payload": { "dotfiles_karabiner_stats": "92891d9c9f10d455c808" }
                                         }
                                     },
                                     {
-                                        "key_code": "4",
-                                        "modifiers": ["left_command", "left_control", "left_shift"]
+                                        "key_code": "f18",
+                                        "repeat": false
+                                    }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [
+                                    {
+                                        "name": "semicolon-mode",
+                                        "type": "variable_if",
+                                        "value": 1
+                                    }
+                                ],
+                                "from": { "key_code": "s" },
+                                "to": [
+                                    {
+                                        "send_user_command": {
+                                            "endpoint": "/Users/dumch/.local/share/karabiner-stats/events.sock",
+                                            "payload": { "dotfiles_karabiner_stats": "78ed8cf8e2b4624f245b" }
+                                        }
+                                    },
+                                    {
+                                        "key_code": "s",
+                                        "modifiers": ["left_option"]
                                     }
                                 ],
                                 "type": "basic"
@@ -598,29 +621,6 @@
                                     {
                                         "key_code": "f",
                                         "modifiers": ["left_control", "left_option"]
-                                    }
-                                ],
-                                "type": "basic"
-                            },
-                            {
-                                "conditions": [
-                                    {
-                                        "name": "semicolon-mode",
-                                        "type": "variable_if",
-                                        "value": 1
-                                    }
-                                ],
-                                "from": { "key_code": "s" },
-                                "to": [
-                                    {
-                                        "send_user_command": {
-                                            "endpoint": "/Users/dumch/.local/share/karabiner-stats/events.sock",
-                                            "payload": { "dotfiles_karabiner_stats": "78ed8cf8e2b4624f245b" }
-                                        }
-                                    },
-                                    {
-                                        "key_code": "s",
-                                        "modifiers": ["left_option"]
                                     }
                                 ],
                                 "type": "basic"

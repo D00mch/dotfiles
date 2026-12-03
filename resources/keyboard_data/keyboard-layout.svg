@@ -93,6 +93,7 @@
 <text x="533" y="393" font-size="24" fill="#ff92a5" text-anchor="end" font-weight="400">{</text>
 <text x="413" y="459" font-size="18" fill="#8bd5a5" text-anchor="start" font-weight="400">Resize mode</text>
 <text x="413" y="489" font-size="18" fill="#a6b0bd" text-anchor="start" font-weight="400">ы</text>
+<text x="533" y="489" font-size="21" fill="#efbc68" text-anchor="end" font-weight="400">Resize</text>
 <rect x="555" y="356" width="148" height="148" rx="12" fill="#202833" stroke="#374250"/>
 <text x="569" y="393" font-size="29" fill="#edf2f7" text-anchor="start" font-weight="600">D</text>
 <text x="689" y="393" font-size="24" fill="#ff92a5" text-anchor="end" font-weight="400">}</text>
@@ -160,7 +161,7 @@
 <rect x="789" y="512" width="148" height="148" rx="12" fill="#202833" stroke="#374250"/>
 <text x="803" y="549" font-size="29" fill="#edf2f7" text-anchor="start" font-weight="600">V</text>
 <text x="923" y="549" font-size="24" fill="#ff92a5" text-anchor="end" font-weight="400">⌥⇧C</text>
-<text x="803" y="615" font-size="18" fill="#8bd5a5" text-anchor="start" font-weight="400">Capture UI</text>
+<text x="803" y="615" font-size="18" fill="#8bd5a5" text-anchor="start" font-weight="400">Record area</text>
 <text x="803" y="645" font-size="18" fill="#a6b0bd" text-anchor="start" font-weight="400">м</text>
 <rect x="945" y="512" width="148" height="148" rx="12" fill="#202833" stroke="#374250"/>
 <text x="959" y="549" font-size="29" fill="#edf2f7" text-anchor="start" font-weight="600">B</text>
@@ -204,7 +205,7 @@
 <text x="1739" y="705" font-size="29" fill="#edf2f7" text-anchor="start" font-weight="600">Super</text>
 <text x="48" y="854" font-size="21" fill="#82b7ff" text-anchor="start" font-weight="400">L Cmd + N → b / и (Shift: B / И).  L Cmd + J → ; / ж (Shift: : / Ж).  Semicolon is hold-only; tapping it types nothing.</text>
 <text x="48" y="884" font-size="21" fill="#8bd5a5" text-anchor="start" font-weight="400">Hold ; + H J K L to focus; add Shift to move.  ; + A floats, centers and enters window mode.</text>
-<text x="48" y="914" font-size="19" fill="#a6b0bd" text-anchor="start" font-weight="400">Clip shot = selection to clipboard.  Capture UI = screenshot controls.  Tab shortcuts exclude Neovide.  ⌃ = Ctrl  ·  ⌥ = Opt  ·  ⇧ = Shift</text>
+<text x="48" y="914" font-size="19" fill="#a6b0bd" text-anchor="start" font-weight="400">Clip shot copies to the clipboard.  Record area starts or stops recording in MacShot.  Tab shortcuts exclude Neovide.  ⌃ = Ctrl  ·  ⌥ = Opt  ·  ⇧ = Shift</text>
 <rect x="48" y="950" width="600" height="330" rx="12" fill="#19222c" stroke="#374250"/>
 <text x="70" y="987" font-size="23" fill="#82b7ff" text-anchor="start" font-weight="600">Both Cmd keys + …</text>
 <text x="70" y="1025" font-size="16" fill="#a6b0bd" text-anchor="start" font-weight="600">NERU</text>
@@ -216,7 +217,7 @@
 <text x="70" y="1217" font-size="19" fill="#edf2f7" text-anchor="start" font-weight="400">N  Neovide         M  WezTerm</text>
 <text x="70" y="1249" font-size="19" fill="#a6b0bd" text-anchor="start" font-weight="400">L Cmd + G opens a new Neovide window.</text>
 <rect x="680" y="950" width="600" height="330" rx="12" fill="#19222c" stroke="#374250"/>
-<text x="702" y="987" font-size="23" fill="#8bd5a5" text-anchor="start" font-weight="600">Resize mode · enter with ; + S</text>
+<text x="702" y="987" font-size="23" fill="#8bd5a5" text-anchor="start" font-weight="600">Resize mode · toggle with ; + S</text>
 <text x="702" y="1025" font-size="16" fill="#a6b0bd" text-anchor="start" font-weight="600">RELEASE THE CHORD, THEN PRESS</text>
 <text x="702" y="1057" font-size="19" fill="#edf2f7" text-anchor="start" font-weight="400">H / L  width − / +     J / K  height + / −</text>
 <text x="702" y="1089" font-size="19" fill="#edf2f7" text-anchor="start" font-weight="400">Q W E R T Y U I O  →  workspaces 1–9</text>
