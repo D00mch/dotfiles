@@ -10,7 +10,7 @@
 - MacShot (screenshots and recordings)
 - Alfred (shared preferences and workflows)
 - Happ (`.ru` split routing)
-- Veil (work domains over SSH)
+- Veil (direct `.ru` routing and optional SSH)
 - Neovide as the default app for text and source files
 
 ### Installation
@@ -74,18 +74,29 @@ In Happ, open **Server List → ⋯ → Routing → ⋯ → Import from Clipboar
 
 ### Veil
 
-On the receiving Mac, add your usual provider in Veil and quit with **Cmd+Q**.
-From this checkout, replace `Example.org` with the work domain and run
+Add your usual provider in Veil, quit with **Cmd+Q**, then run one command
+from this checkout. Reopen Veil and connect to your usual provider afterward.
+
+**On the work Mac** with access to internal sites, use the Bypass Russia
+preset and route `.ru` domains directly through the Mac's network.
+
+```bash
+python3 scripts/setup-veil.py --bypass-russia
+```
+
+This adds no SSH server. Existing rules, including any previous SSH routes,
+keep priority over the general `.ru` rule.
+
+**On the personal Mac**, replace `Example.org` with the work domain.
 
 ```bash
 python3 scripts/setup-veil.py Example.org --bypass-russia
 ```
 
-Reopen Veil and connect to your usual provider. The script puts three rules
-first, in order. `mm.example.org` goes direct. The domain and its subdomains
-use the work Mac's reverse SSH proxy on `127.0.0.1:18080` for TCP 443.
-Veil blocks other traffic to those hosts. Keep the tunnel running separately
-and point it at the receiving Mac. You can apply the rules before it connects.
+The script puts three work rules first. `mm.example.org` goes direct.
+For `example.org` and all other subdomains, Veil sends TCP 443 to the work
+Mac's reverse SSH proxy on `127.0.0.1:18080` and blocks other traffic.
+Run the tunnel separately from the work Mac to the personal Mac.
 
 Omit `--bypass-russia` to keep the current routing preset. Reruns reuse the
 local server and rules. Before a change, the script backs up `store.json`

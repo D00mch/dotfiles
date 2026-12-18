@@ -26,9 +26,25 @@ class VeilTest(unittest.TestCase):
             lastSelectedServerID="vpn", routingPreset="custom", customRules=[self.other]))
         self.path.write_text(json.dumps(self.store))
 
-    def apply(self, *args, check=True):
-        return subprocess.run([sys.executable, SCRIPT, "Example.org", *args], env=self.env,
+    def apply(self, *args, domain="Example.org", check=True):
+        command = [sys.executable, SCRIPT] + ([domain] if domain else [])
+        return subprocess.run([*command, *args], env=self.env,
                               text=True, capture_output=True, check=check)
+
+    def test_work_mac_needs_no_ssh_server(self):
+        self.store["settings"]["socksPort"] = 18080
+        self.path.write_text(json.dumps(self.store))
+        self.apply("--bypass-russia", domain=None)
+        result = self.path.read_bytes()
+        store = json.loads(result)
+        self.assertEqual(store["subscriptions"], self.store["subscriptions"])
+        self.assertEqual(store["settings"]["routingPreset"], "bypassRussia")
+        other, ru = store["settings"]["customRules"]
+        self.assertEqual(other, self.other)
+        self.assertEqual((ru["domains"], ru["target"], ru["enabled"]), (["domain:ru"], "direct", True))
+        self.assertEqual((ru["network"], ru["port"]), ("", ""))
+        self.apply("--bypass-russia", domain=None)
+        self.assertEqual(self.path.read_bytes(), result)
 
     def test_priority_and_repeat_install(self):
         original = self.path.read_bytes()
@@ -54,9 +70,19 @@ class VeilTest(unittest.TestCase):
         self.assertEqual(backup.read_bytes(), original)
         for path in (self.path, backup):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
-        self.apply("--bypass-russia")
-        settings["routingPreset"] = "bypassRussia"
-        self.assertEqual(json.loads(self.path.read_bytes()), store)
+
+    def test_ssh_rules_take_priority_over_ru_on_repeat(self):
+        self.apply("--bypass-russia", domain="Example.ru")
+        result = self.path.read_bytes()
+        direct, ssh, block, other, ru = json.loads(result)["settings"]["customRules"]
+        self.assertEqual(direct["domains"], ["full:mm.example.ru"])
+        self.assertEqual(ssh["domains"], ["domain:example.ru"])
+        self.assertEqual(block["target"], "block")
+        self.assertEqual(other, self.other)
+        self.assertEqual(ru["domains"], ["domain:ru"])
+        self.apply("--bypass-russia", domain=None)
+        self.apply("--bypass-russia", domain="Example.ru")
+        self.assertEqual(self.path.read_bytes(), result)
 
     def test_running_app_and_port_conflict_leave_store_untouched(self):
         with self.path.with_name("instance.lock").open("a") as lock:
