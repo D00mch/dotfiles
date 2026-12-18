@@ -17,7 +17,10 @@ class VeilTest(unittest.TestCase):
     def setUp(self):
         home = tempfile.TemporaryDirectory()
         self.addCleanup(home.cleanup)
-        self.env = dict(os.environ, HOME=home.name)
+        # Never invoke the real Tailscale CLI, even if the host Mac has it installed.
+        self.env = dict(os.environ, HOME=home.name, PATH=home.name)
+        self.tailscale = Path(home.name) / "tailscale"
+        self.changes = Path(home.name) / "changes"
         self.path = Path(home.name) / "Library/Application Support/XrayClient/store.json"
         self.path.parent.mkdir(parents=True)
         self.provider = dict(name="Provider", hasStoredURL=True, servers=[dict(id="vpn")])
@@ -30,6 +33,59 @@ class VeilTest(unittest.TestCase):
         command = [sys.executable, SCRIPT] + ([domain] if domain else [])
         return subprocess.run([*command, *args], env=self.env,
                               text=True, capture_output=True, check=check)
+
+    def fake_tailscale(self):
+        self.tailscale.write_text("""#!/bin/sh
+case "$*" in
+    'dns status --json')
+        if test -f "$HOME/changes"; then echo '{"TailscaleDNS":false}'
+        else echo '{"TailscaleDNS":true}'; fi ;;
+    'set --accept-dns=false')
+        echo "$*" >> "$HOME/changes"
+        exit "${SET_RESULT:-0}" ;;
+    *) exit 2 ;;
+esac
+""")
+        self.tailscale.chmod(0o700)
+
+    def test_check_is_read_only_even_when_veil_is_open(self):
+        self.fake_tailscale()
+        self.store["settings"]["mode"] = "tun"
+        self.path.write_text(json.dumps(self.store))
+        with self.path.with_name("instance.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            output = self.apply("--check", domain=None).stdout
+            self.assertIn("tun", output)
+            self.assertIn("--accept-dns=false", output)
+            self.assertIn("Quit Veil", self.apply("--tun", "--disable-tailscale-dns", check=False).stderr)
+        for args in [("--check", "--tun"), ("--disable-tailscale-dns",)]:
+            self.assertNotEqual(self.apply(*args, domain=None, check=False).returncode, 0)
+        self.assertFalse(self.changes.exists())
+        self.assertEqual(json.loads(self.path.read_bytes()), self.store)
+        self.assertFalse(list(self.path.parent.glob("*.bak")))
+
+    def test_tun_preserves_rules_and_tailscale_is_separately_opt_in(self):
+        self.fake_tailscale()
+        self.other["enabled"] = False
+        self.path.write_text(json.dumps(self.store))
+        self.assertIn("Tailscale DNS is on", self.apply("--tun", domain=None).stdout)
+        self.assertFalse(self.changes.exists())
+        self.store["settings"].update(mode="tun", dns=dict(enabled=True, fakeIPEnabled=True, strategy="ipv4_only"))
+        self.assertEqual(json.loads(self.path.read_bytes()), self.store)
+        for _ in range(2):
+            self.apply("--tun", "--disable-tailscale-dns", domain=None)
+        self.assertEqual(self.changes.read_text().splitlines(), ["set --accept-dns=false"])
+        self.assertEqual(len(list(self.path.parent.glob("*.bak"))), 1)
+        self.assertIn("Tailscale DNS is off", self.apply("--check", domain=None).stdout)
+
+    def test_explicit_tailscale_failure_does_not_write_veil(self):
+        args = ("--chatgpt-tun", "--disable-tailscale-dns", "--bypass-russia")
+        self.assertIn("Cannot check", self.apply(*args, check=False).stderr)
+        self.fake_tailscale()
+        self.env["SET_RESULT"] = "1"
+        self.assertIn("Could not disable", self.apply(*args, check=False).stderr)
+        self.assertEqual(json.loads(self.path.read_bytes()), self.store)
+        self.assertFalse(list(self.path.parent.glob("*.bak")))
 
     def test_chatgpt_tun_is_opt_in_on_both_macs(self):
         settings = self.store["settings"]

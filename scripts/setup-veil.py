@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Configure ChatGPT Remote Control, direct .ru routing and work SSH in Veil."""
+"""Check or configure Veil TUN, ChatGPT routing, direct .ru access and work SSH."""
 
 import argparse
 import fcntl
 import json
 import re
+import subprocess
 import tempfile
 import uuid
 from pathlib import Path
@@ -39,8 +40,41 @@ def ssh_server(subscriptions, name):
     return server["id"]
 
 
-def configure(store, domain, bypass_russia, chatgpt_tun=False):
+def tailscale_dns(disable=False):
+    try:
+        status = subprocess.check_output(["tailscale", "dns", "status", "--json"],
+                                         stderr=subprocess.DEVNULL, timeout=5)
+        enabled = json.loads(status)["TailscaleDNS"]
+        if not isinstance(enabled, bool):
+            raise ValueError
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        message = "Cannot check Tailscale DNS. If installed, check Use Tailscale DNS in Preferences."
+        if disable:
+            raise SystemExit(message)
+        print(message)
+        return
+
+    if enabled and disable:
+        try:
+            subprocess.run(["tailscale", "set", "--accept-dns=false"], check=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            raise SystemExit("Could not disable Tailscale DNS. Check 'tailscale dns status'.")
+        print("Disabled Tailscale DNS on this Mac. Undo with 'tailscale set --accept-dns=true'.")
+    elif enabled:
+        print("Tailscale DNS is on and can break Veil TUN. To disable it on this Mac, "
+              "run 'tailscale set --accept-dns=false'. MagicDNS names will stop resolving.")
+    else:
+        print("Tailscale DNS is off.")
+
+
+def configure(store, domain, bypass_russia, chatgpt_tun=False, tun=False):
     settings = store["settings"]
+    if tun or chatgpt_tun:
+        settings["mode"] = "tun"
+        settings.setdefault("dns", {}).update(enabled=True, fakeIPEnabled=True, strategy="ipv4_only")
+    if not (domain or bypass_russia or chatgpt_tun):
+        return
+
     remaining = settings.get("customRules", []).copy()
 
     def rule(name, domains, target, network="", port=""):
@@ -56,8 +90,6 @@ def configure(store, domain, bypass_russia, chatgpt_tun=False):
     rules = []
     if chatgpt_tun:
         # Both Remote Control WebSockets can ignore macOS System Proxy.
-        settings["mode"] = "tun"
-        settings.setdefault("dns", {}).update(enabled=True, fakeIPEnabled=True, strategy="ipv4_only")
         rules.append(rule("ChatGPT (Proxy)", OPENAI, "proxy"))
     if domain:
         if PORT in (settings.get("socksPort"), settings.get("httpPort")):
@@ -78,14 +110,23 @@ def configure(store, domain, bypass_russia, chatgpt_tun=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("domain", nargs="?", help="Work domain to route over SSH, e.g. Example.org")
     parser.add_argument("--bypass-russia", action="store_true", help="Select Bypass Russia and route .ru directly")
+    parser.add_argument("--check", action="store_true", help="Show saved Veil settings and Tailscale DNS without changes")
+    parser.add_argument("--tun", action="store_true", help="Use TUN and IPv4-only FakeIP DNS. Keep existing routes.")
     parser.add_argument("--chatgpt-tun", action="store_true",
-                        help="Use system-wide TUN and IPv4-only FakeIP DNS. Route OpenAI via the selected proxy.")
+                        help="Same as --tun, plus a priority proxy rule for OpenAI domains.")
+    parser.add_argument("--disable-tailscale-dns", action="store_true",
+                        help="With either TUN option, disable Tailscale DNS (including MagicDNS) on this Mac.")
     args = parser.parse_args()
-    if not (args.domain or args.bypass_russia or args.chatgpt_tun):
-        parser.error("Pass --chatgpt-tun, --bypass-russia or a work domain.")
+    tun = args.tun or args.chatgpt_tun
+    if args.disable_tailscale_dns and not tun:
+        parser.error("--disable-tailscale-dns requires --tun or --chatgpt-tun.")
+    if args.check and (args.domain or args.bypass_russia or tun):
+        parser.error("Run --check by itself.")
+    if not (args.check or args.domain or args.bypass_russia or tun):
+        parser.error("Pass --check, --tun, --chatgpt-tun, --bypass-russia or a work domain.")
     if args.domain is not None and not re.fullmatch(r"[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+", args.domain):
         parser.error("Pass a domain such as Example.org without a scheme, port or wildcard.")
 
@@ -93,6 +134,14 @@ def main():
     path = directory / "store.json"
     if not path.is_file() or path.is_symlink():
         raise SystemExit("Open Veil, add your provider, then quit with Cmd+Q. Expected a regular store.json.")
+
+    if args.check:
+        settings = json.loads(path.read_bytes())["settings"]
+        dns = settings.get("dns", {})
+        print(f"Saved Veil mode: {settings.get('mode', 'unknown')}, preset: {settings.get('routingPreset', 'unknown')}")
+        print(f"DNS enabled: {dns.get('enabled')}, FakeIP: {dns.get('fakeIPEnabled')}, strategy: {dns.get('strategy')}")
+        tailscale_dns()
+        return
 
     with (directory / "instance.lock").open("a") as lock:
         try:
@@ -102,9 +151,11 @@ def main():
 
         original = path.read_bytes()
         store = json.loads(original)
-        configure(store, **vars(args))
+        configure(store, args.domain, args.bypass_russia, chatgpt_tun=args.chatgpt_tun, tun=args.tun)
+        if tun:
+            tailscale_dns(args.disable_tailscale_dns)
         if store == json.loads(original):
-            print("Veil routing is already configured.")
+            print("Veil is already configured.")
             return
 
         with tempfile.NamedTemporaryFile(dir=directory, prefix="store.", suffix=".bak", delete=False) as backup:

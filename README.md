@@ -10,7 +10,7 @@
 - MacShot (screenshots and recordings)
 - Alfred (shared preferences and workflows)
 - Happ (`.ru` split routing)
-- Veil (ChatGPT Remote Control, direct `.ru` routing and optional SSH)
+- [Veil](#veil) (TUN with Tailscale, ChatGPT Remote Control, direct `.ru` routing and optional SSH)
 - Neovide as the default app for text and source files
 
 ### Installation
@@ -74,27 +74,42 @@ In Happ, open **Server List → ⋯ → Routing → ⋯ → Import from Clipboar
 
 ### Veil
 
-Add your provider in Veil, quit Veil with **Cmd+Q** and run the relevant
-command from this checkout. Reopen Veil to load the changes.
-
-**ChatGPT Remote Control on both Macs**. Run once on each computer.
+Add your provider in Veil. Run this from the checkout to inspect saved
+settings and Tailscale DNS, even while Veil is open.
 
 ```bash
-python3 scripts/setup-veil.py --chatgpt-tun
+python3 scripts/setup-veil.py --check
 ```
 
-The flag selects **TUN (All Apps)** with FakeIP and IPv4-only DNS for the
-whole Mac. Remote Control WebSockets can skip the macOS system proxy. The
-first routing rule sends ChatGPT, OpenAI and their asset domains through your
-selected proxy. Existing servers, SSH routes and the state of the `.ru`
-rule are preserved. IPv6-only services may become unreachable.
+**TUN with Tailscale.** Turning off [Tailscale DNS](https://tailscale.com/docs/features/magicdns)
+disables MagicDNS names on this Mac. For SSH access, replace `alias` in
+`ssh -G alias | grep '^hostname '` with your SSH alias and check that the
+result is the remote machine's Tailscale IP.
+Quit Veil with **Cmd+Q**, then run the setup command.
 
-Switch one Mac at a time. Disconnect any other VPN before connecting Veil.
-Check ordinary browsing and open an existing remote chat from the other Mac.
-Verify it still loads after a minute before switching the second Mac.
-If networking fails, disconnect Veil and resume the working VPN. To undo the
-settings change, quit Veil and copy the exact backup printed by the script
-over `store.json` in the same directory.
+```bash
+python3 scripts/setup-veil.py --tun --disable-tailscale-dns
+```
+
+- `--tun` selects **TUN (All Apps)** with FakeIP and IPv4-only DNS. It keeps
+  existing servers and rules. IPv6-only services may become unreachable.
+- `--disable-tailscale-dns` requires the `tailscale` CLI and either TUN option.
+  Omit it to keep the current Tailscale settings.
+- For **ChatGPT Remote Control**, replace `--tun` with `--chatgpt-tun` to also
+  prioritize OpenAI domains through the selected proxy. Remote Control
+  WebSockets can skip the macOS system proxy.
+
+Reopen Veil, disconnect other full-tunnel VPNs and connect to your provider.
+Keep Tailscale running. Test direct and proxied sites and any SSH aliases.
+For Remote Control, check that an existing remote chat still
+loads after a minute before switching the second Mac.
+
+**If TUN is already set up but sites time out**, check `tailscale dns status`.
+Tailscale can send queries to Veil's DNS server outside the tunnel.
+Run `tailscale set --accept-dns=false` to let Veil handle DNS.
+
+**Optional routing.** Run these independently or add the options to either
+TUN command. Quit Veil first and reopen it afterward.
 
 **On the work Mac** with access to internal sites, use the Bypass Russia
 preset and route `.ru` domains directly through the Mac's network.
@@ -118,9 +133,13 @@ Mac's reverse SSH proxy on `127.0.0.1:18080` and blocks other traffic.
 Run the tunnel separately from the work Mac to the personal Mac.
 
 Omit `--bypass-russia` to keep the current routing preset. Reruns reuse the
-local server and rules. Before a change, the script backs up `store.json`
-beside the original in `~/Library/Application Support/XrayClient/`. Keep both
-files private. Checked against Veil 1.20.1.
+local server and rules.
+
+**Recovery.** Disconnect Veil and resume your working VPN. To undo a Veil
+change, quit Veil and copy the exact backup printed by the script over
+`store.json` in `~/Library/Application Support/XrayClient/`. Keep both files
+private. If you disabled Tailscale DNS, restore it separately with
+`tailscale set --accept-dns=true`. Checked with Veil 1.20.1 and Tailscale 1.104.1.
 
 ### Default text app
 
