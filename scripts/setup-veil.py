@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure direct Russian routes, a work domain over SSH, or both in Veil."""
+"""Configure ChatGPT Remote Control, direct .ru routing and work SSH in Veil."""
 
 import argparse
 import fcntl
@@ -11,6 +11,7 @@ from pathlib import Path
 
 
 PORT = 18080
+OPENAI = ["domain:chatgpt.com", "domain:openai.com", "domain:oaistatic.com", "domain:oaiusercontent.com"]
 
 
 def new_id():
@@ -38,46 +39,53 @@ def ssh_server(subscriptions, name):
     return server["id"]
 
 
-def configure(store, domain, bypass_russia):
+def configure(store, domain, bypass_russia, chatgpt_tun=False):
     settings = store["settings"]
     remaining = settings.get("customRules", []).copy()
 
-    def rule(name, pattern, target, network="", port=""):
+    def rule(name, domains, target, network="", port=""):
         previous = next((r for r in remaining if r.get("name", "").casefold() == name.casefold()
-                         and r.get("domains") == [pattern]), None)
+                         and r.get("domains") == domains), None)
         if previous:
             remaining.remove(previous)
         return dict(id=previous["id"] if previous else new_id(), name=name, enabled=True,
-                    domains=[pattern], target=target, network=network, port=port,
+                    domains=domains, target=target, network=network, port=port,
                     direction="destination", ips=[], processNames=[], processPaths=[],
                     protocols=[], ruleSets=[], clashMode="", invert=False)
 
-    work = []
+    rules = []
+    if chatgpt_tun:
+        # Both Remote Control WebSockets can ignore macOS System Proxy.
+        settings["mode"] = "tun"
+        settings.setdefault("dns", {}).update(enabled=True, fakeIPEnabled=True, strategy="ipv4_only")
+        rules.append(rule("ChatGPT (Proxy)", OPENAI, "proxy"))
     if domain:
         if PORT in (settings.get("socksPort"), settings.get("httpPort")):
             raise SystemExit(f"Veil already uses port {PORT} for incoming connections.")
         label = domain.split(".")[0]
         domain = domain.lower()
         server = ssh_server(store["subscriptions"], f"{label} SSH")
-        work = [
-            rule("Mattermost (Direct)", f"full:mm.{domain}", "direct"),
-            rule(f"{label} SSH", f"domain:{domain}", f"server:{server}", "tcp", "443"),
-            rule(f"{label} (Block other ports)", f"domain:{domain}", "block"),
+        rules += [
+            rule("Mattermost (Direct)", [f"full:mm.{domain}"], "direct"),
+            rule(f"{label} SSH", [f"domain:{domain}"], f"server:{server}", "tcp", "443"),
+            rule(f"{label} (Block other ports)", [f"domain:{domain}"], "block"),
         ]
     if bypass_russia:
         settings["routingPreset"] = "bypassRussia"
         # The preset uses geosite and geoip lists. Match every .ru suffix after specific rules.
-        remaining.append(rule(".ru (Direct)", "domain:ru", "direct"))
-    settings["customRules"] = work + remaining
+        remaining.append(rule(".ru (Direct)", ["domain:ru"], "direct"))
+    settings["customRules"] = rules + remaining
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("domain", nargs="?", help="Work domain to route over SSH, e.g. Example.org")
     parser.add_argument("--bypass-russia", action="store_true", help="Select Bypass Russia and route .ru directly")
+    parser.add_argument("--chatgpt-tun", action="store_true",
+                        help="Use system-wide TUN and IPv4-only FakeIP DNS. Route OpenAI via the selected proxy.")
     args = parser.parse_args()
-    if args.domain is None and not args.bypass_russia:
-        parser.error("Pass --bypass-russia, a work domain, or both.")
+    if not (args.domain or args.bypass_russia or args.chatgpt_tun):
+        parser.error("Pass --chatgpt-tun, --bypass-russia or a work domain.")
     if args.domain is not None and not re.fullmatch(r"[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+", args.domain):
         parser.error("Pass a domain such as Example.org without a scheme, port or wildcard.")
 
@@ -94,7 +102,7 @@ def main():
 
         original = path.read_bytes()
         store = json.loads(original)
-        configure(store, args.domain, args.bypass_russia)
+        configure(store, **vars(args))
         if store == json.loads(original):
             print("Veil routing is already configured.")
             return

@@ -31,6 +31,44 @@ class VeilTest(unittest.TestCase):
         return subprocess.run([*command, *args], env=self.env,
                               text=True, capture_output=True, check=check)
 
+    def test_chatgpt_tun_is_opt_in_on_both_macs(self):
+        settings = self.store["settings"]
+        settings.update(mode="systemProxy", dns=dict(enabled=False, fakeIPEnabled=False,
+                        strategy="prefer_ipv4", servers=[{"tag": "existing"}]))
+        self.path.write_text(json.dumps(self.store))
+        self.apply("--bypass-russia")
+        original = json.loads(self.path.read_bytes())
+        self.assertEqual(original["settings"]["mode"], "systemProxy")
+        self.assertEqual(original["settings"]["dns"], settings["dns"])
+
+        self.apply("--chatgpt-tun", domain=None)
+        result = self.path.read_bytes()
+        store = json.loads(result)
+        self.assertEqual(store["subscriptions"], original["subscriptions"])
+        tun = store["settings"]
+        self.assertEqual(tun["mode"], "tun")
+        self.assertEqual(tun["dns"], dict(settings["dns"], enabled=True,
+                                           fakeIPEnabled=True, strategy="ipv4_only"))
+        proxy, *rest = tun["customRules"]
+        self.assertEqual(rest, original["settings"]["customRules"])
+        self.assertEqual((proxy["target"], proxy["enabled"]), ("proxy", True))
+        self.assertIn("domain:chatgpt.com", proxy["domains"])
+        self.assertIn("domain:openai.com", proxy["domains"])
+        self.apply("--chatgpt-tun", "--bypass-russia")
+        self.assertEqual(self.path.read_bytes(), result)
+
+    def test_chatgpt_tun_alone_keeps_provider_and_preset(self):
+        self.apply("--chatgpt-tun", domain=None)
+        result = self.path.read_bytes()
+        store = json.loads(result)
+        self.assertEqual(store["subscriptions"], self.store["subscriptions"])
+        self.assertEqual(store["settings"]["routingPreset"], "custom")
+        self.assertEqual(store["settings"]["lastSelectedServerID"], "vpn")
+        self.assertEqual(store["settings"]["customRules"][1:], [self.other])
+        self.apply("--chatgpt-tun", domain=None)
+        self.assertEqual(self.path.read_bytes(), result)
+        self.assertEqual(len(list(self.path.parent.glob("*.bak"))), 1)
+
     def test_work_mac_needs_no_ssh_server(self):
         self.store["settings"]["socksPort"] = 18080
         self.path.write_text(json.dumps(self.store))

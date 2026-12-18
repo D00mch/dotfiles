@@ -10,7 +10,7 @@
 - MacShot (screenshots and recordings)
 - Alfred (shared preferences and workflows)
 - Happ (`.ru` split routing)
-- Veil (direct `.ru` routing and optional SSH)
+- Veil (ChatGPT Remote Control, direct `.ru` routing and optional SSH)
 - Neovide as the default app for text and source files
 
 ### Installation
@@ -74,8 +74,27 @@ In Happ, open **Server List → ⋯ → Routing → ⋯ → Import from Clipboar
 
 ### Veil
 
-Add your usual provider in Veil, quit with **Cmd+Q**, then run one command
-from this checkout. Reopen Veil and connect to your usual provider afterward.
+Add your provider in Veil, quit Veil with **Cmd+Q** and run the relevant
+command from this checkout. Reopen Veil to load the changes.
+
+**ChatGPT Remote Control on both Macs**. Run once on each computer.
+
+```bash
+python3 scripts/setup-veil.py --chatgpt-tun
+```
+
+The flag selects **TUN (All Apps)** with FakeIP and IPv4-only DNS for the
+whole Mac. Remote Control WebSockets can skip the macOS system proxy. The
+first routing rule sends ChatGPT, OpenAI and their asset domains through your
+selected proxy. Existing servers, SSH routes and the state of the `.ru`
+rule are preserved. IPv6-only services may become unreachable.
+
+Switch one Mac at a time. Disconnect any other VPN before connecting Veil.
+Check ordinary browsing and open an existing remote chat from the other Mac.
+Verify it still loads after a minute before switching the second Mac.
+If networking fails, disconnect Veil and resume the working VPN. To undo the
+settings change, quit Veil and copy the exact backup printed by the script
+over `store.json` in the same directory.
 
 **On the work Mac** with access to internal sites, use the Bypass Russia
 preset and route `.ru` domains directly through the Mac's network.
@@ -93,7 +112,7 @@ keep priority over the general `.ru` rule.
 python3 scripts/setup-veil.py Example.org --bypass-russia
 ```
 
-The script puts three work rules first. `mm.example.org` goes direct.
+The script prioritizes three work rules. `mm.example.org` goes direct.
 For `example.org` and all other subdomains, Veil sends TCP 443 to the work
 Mac's reverse SSH proxy on `127.0.0.1:18080` and blocks other traffic.
 Run the tunnel separately from the work Mac to the personal Mac.
