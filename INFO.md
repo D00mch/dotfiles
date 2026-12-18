@@ -25,6 +25,7 @@ If you are not sure about something, leave a note for other developers to review
 - Treat generated or stateful directories carefully, especially `.config/nvim/data/` and `.config/karabiner/automatic_backups/`.
 - Alfred's shared preferences live in `alfred/Alfred.alfredpreferences`. Connect them through Alfred's Advanced preferences by selecting `alfred/`; `init.sh` does not switch Alfred's active bundle. Machine preferences, personal workflow configuration and Python cache are ignored. Licenses and history databases are not exported. The `minivnc` workflow resolves its address from the local `mini` SSH alias.
 - `happ/ru-direct.json` is a portable Happ routing profile. Import it through the Server List routing menu using the command in `README.md`. Keep VPN server configs and subscription URLs in Happ's local storage.
+- `scripts/setup-veil.py` adds a manual loopback SOCKS5 server and three ordered rules for a domain supplied on the command line. Run it explicitly after quitting Veil. Keep the work domain, Veil store, backups and SSH credentials outside Git. See `README.md` for usage.
 
 ## Project Structure
 
@@ -56,6 +57,7 @@ If you are not sure about something, leave a note for other developers to review
 │   ├── setup-nvim.lua                    # Restore Neovim plugins, parsers, and language/debug tools
 │   ├── setup-neovide.sh                  # Seed local font settings and link Neovide's config directory
 │   ├── setup-macshot.py                   # Merge MacShot preferences and start the app
+│   ├── setup-veil.py                      # Route work HTTPS through a reverse SSH tunnel
 │   ├── neovide-ssh.sh                     # Local Neovide connected to remote Neovim over SSH
 │   ├── darkmode/                         # Small Go utility for toggling macOS/Chrome dark mode
 │   ├── darkmode.sh                       # Shell wrapper for dark mode flow

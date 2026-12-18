@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Merge a work Mac's reverse SSH proxy and routing rules into Veil."""
+
+import argparse
+import fcntl
+import json
+import re
+import tempfile
+import uuid
+from pathlib import Path
+
+
+PORT = 18080
+
+
+def new_id():
+    return str(uuid.uuid4()).upper()
+
+
+def ssh_server(subscriptions, name):
+    # A subscription with its URL in Keychain also has no URL in store.json.
+    manual = next((s for s in subscriptions if s.get("url") is None and not s.get("hasStoredURL")), None)
+    if manual is None:
+        manual = dict(id=new_id(), name="Manual", servers=[], autoUpdate=True, isCollapsed=False)
+        subscriptions.append(manual)
+
+    endpoint = dict(proto="socks", address="127.0.0.1", port=PORT, network="tcp", security="none")
+    for server in manual["servers"]:
+        if server["name"].casefold() != name.casefold():
+            continue
+        if (not endpoint.items() <= server.items() or server.get("socksVersion", "5") != "5"
+                or server.get("username") or server.get("password")):
+            raise SystemExit(f"Another manual server already uses the name {name}.")
+        return server["id"]
+
+    server = dict(id=new_id(), name=name, allowInsecure=False, **endpoint)
+    manual["servers"].append(server)
+    return server["id"]
+
+
+def configure(store, domain):
+    settings = store["settings"]
+    if PORT in (settings.get("socksPort"), settings.get("httpPort")):
+        raise SystemExit(f"Veil already uses port {PORT} for incoming connections.")
+    label = domain.split(".")[0]
+    domain = domain.lower()
+    server = ssh_server(store["subscriptions"], f"{label} SSH")
+    remaining = settings.get("customRules", []).copy()
+    rules = []
+
+    def add(name, pattern, target, network="", port=""):
+        previous = next((r for r in remaining if r.get("name", "").casefold() == name.casefold()
+                         and r.get("domains") == [pattern]), None)
+        if previous:
+            remaining.remove(previous)
+        rules.append(dict(id=previous["id"] if previous else new_id(), name=name, enabled=True,
+                          domains=[pattern], target=target, network=network, port=port,
+                          direction="destination", ips=[], processNames=[], processPaths=[],
+                          protocols=[], ruleSets=[], clashMode="", invert=False))
+
+    # First match wins, even with an existing catch-all rule for the country.
+    add("Mattermost (Direct)", f"full:mm.{domain}", "direct")
+    add(f"{label} SSH", f"domain:{domain}", f"server:{server}", "tcp", "443")
+    add(f"{label} (Block other ports)", f"domain:{domain}", "block")
+    settings["customRules"] = rules + remaining
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("domain", help="Work domain, e.g. Example.org")
+    parser.add_argument("--bypass-russia", action="store_true", help="Also select the Bypass Russia preset")
+    args = parser.parse_args()
+    if not re.fullmatch(r"[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+", args.domain):
+        parser.error("Pass a domain such as Example.org without a scheme, port or wildcard.")
+
+    directory = Path.home() / "Library/Application Support/XrayClient"
+    path = directory / "store.json"
+    if not path.is_file() or path.is_symlink():
+        raise SystemExit("Open Veil, add your provider, then quit with Cmd+Q. Expected a regular store.json.")
+
+    with (directory / "instance.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("Quit Veil with Cmd+Q and run this command again.")
+
+        original = path.read_bytes()
+        store = json.loads(original)
+        configure(store, args.domain)
+        if args.bypass_russia:
+            store["settings"]["routingPreset"] = "bypassRussia"
+        if store == json.loads(original):
+            print("Veil routing is already configured.")
+            return
+
+        with tempfile.NamedTemporaryFile(dir=directory, prefix="store.", suffix=".bak", delete=False) as backup:
+            backup.write(original)
+        with tempfile.TemporaryDirectory(dir=directory) as tmp:
+            updated = Path(tmp) / path.name
+            updated.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+            updated.chmod(0o600)
+            updated.replace(path)
+        print(f"Backup saved to {backup.name}")
+        print("Open Veil and connect to your usual provider.")
+
+
+if __name__ == "__main__":
+    main()

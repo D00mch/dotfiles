@@ -10,6 +10,7 @@
 - MacShot (screenshots and recordings)
 - Alfred (shared preferences and workflows)
 - Happ (`.ru` split routing)
+- Veil (work domains over SSH)
 - Neovide as the default app for text and source files
 
 ### Installation
@@ -70,6 +71,26 @@ printf 'happ://routing/add/%s' "$(base64 < happ/ru-direct.json | tr -d '\n')" | 
 ```
 
 In Happ, open **Server List → ⋯ → Routing → ⋯ → Import from Clipboard**. Turn on **Enable Routing**, select **ru Direct**, and reconnect if already connected. Importing again updates the profile with the same name. JSON server configs such as `OKVPN-MYW` use their own routing. [Happ routing docs](https://www.happ.su/main/dev-docs/routing)
+
+### Veil
+
+On the receiving Mac, add your usual provider in Veil and quit with **Cmd+Q**.
+From this checkout, replace `Example.org` with the work domain and run
+
+```bash
+python3 scripts/setup-veil.py Example.org --bypass-russia
+```
+
+Reopen Veil and connect to your usual provider. The script puts three rules
+first, in order. `mm.example.org` goes direct. The domain and its subdomains
+use the work Mac's reverse SSH proxy on `127.0.0.1:18080` for TCP 443.
+Veil blocks other traffic to those hosts. Keep the tunnel running separately
+and point it at the receiving Mac. You can apply the rules before it connects.
+
+Omit `--bypass-russia` to keep the current routing preset. Reruns reuse the
+local server and rules. Before a change, the script backs up `store.json`
+beside the original in `~/Library/Application Support/XrayClient/`. Keep both
+files private. Checked against Veil 1.20.1.
 
 ### Default text app
 
