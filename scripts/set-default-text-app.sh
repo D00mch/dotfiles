@@ -90,6 +90,7 @@ extensions = [
     "js",
     "ts",
     "tsx",
+    "kt",
     "go",
     "rs",
     "c",
